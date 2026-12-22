@@ -23,11 +23,11 @@ environment:
 
 include_default_branch: &include_default_branch
   include:
-    - main
+    - master
 
 include_all_branches: &include_all_branches
   include:
-    - main
+    - master
     - feature/*
     - fix/*
 
