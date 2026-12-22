@@ -75,7 +75,7 @@ Runtime errors are handled at a few layers:
 
 - Env load failure: `src/env-bootstrap.js` will throw an Error if fetching `env.json` fails (it checks `res.ok`). That prevents the app from bootstrapping; a hosting/container orchestration system should ensure `env.json` exists (the Docker CMD runs `generate-env.sh` to create it).
 
-- Logging: `config.js` defines `logApiEndpoint` by reading `LOG_ENDPOINT` from env. Due to the nature of Single Page Applications being purely client side, the service cannot log to anywhere meaningful by itself. As a result of this, the service makes use of the [hof-logging-api](https://github.com/UKHomeOffice/hof-logging-api); a lightweight Node API based service which offers a `/log` endpoint to log data to the container, which can then be picked up and shipped to the platform logging solution (currently Opensearch on ACP).
+- Logging: `config.js` reads `LOG_ENDPOINT`. The browser sends logs to the [hof-logging-api](https://github.com/UKHomeOffice/hof-logging-api) `/log` endpoint so the hosting platform can collect them.
 
 ## Testing and linting
 
@@ -84,9 +84,15 @@ Runtime errors are handled at a few layers:
 
 ## Build & Deployment
 
-The build pipeline is configured with drone, the [drone.yaml](../.drone.yaml) file contains all the build steps and configuration for testing, building and deploying the service. The build process is closely aligned with other HOF services. 
+`main` contains the application and its container build. Core Cloud workflows and Helm configuration are added in follow-up migration tickets and deployed through `hof-deploy`. ACP build and deployment are maintained on `master` only.
 
-The service is deployed onto Kubernetes, all manifest files can be found in the `kube/` folder in the root directory. `KD` is used to deploy the manifest files into the specified environment.
+### Keeping `main` in sync
+
+The EUSS release owner coordinates a reviewed `master`-to-`main` merge weekly and before every staging or production pin and the DNS switch. Use a merge commit (not squash, rebase or cherry-pick) so Git records the ACP ancestry. Keep `.drone.yaml`, `kube/`, `bin/clean_up.sh`, `bin/deploy.sh`, `bin/generate_github_app_token.sh`, `bin/publish_e2e_test_report.sh`, `bin/sanity_check_build.sh` and `sonar-project.properties` absent: resolve modify/delete conflicts in favour of deletion and review the resulting tree for any newly added ACP-only paths. Keep the package-security workflow and shared application files.
+
+GitHub merge commits were disabled at the split baseline. An authorised repository owner must agree and enable a reviewed merge route that preserves both parents and satisfies the branch rules before the first sync.
+
+After merging, run `gh api repos/UKHomeOffice/euss-web-messenger/compare/main...master --jq .ahead_by`. A nonzero result means ACP commits are missing from `main`; resolve that before pinning or switching DNS.
 
 ## Useful scripts (from package.json)
 
