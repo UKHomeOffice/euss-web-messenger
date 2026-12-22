@@ -1,0 +1,136 @@
+name: Building and scanning Docker images
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+
+jobs:
+  build-scan-hofnotprod:
+    name: "build-scan-hofnotprod / Run docker build, trivy scan, and push to ecr registry"
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      IMAGE_NAME: "ukvi-euss/ukvi-euss-app"
+      IMAGE_TAG: "${{ format('pr-{0}-{1}', github.event.pull_request.number, github.event.pull_request.head.sha) }}"
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
+      - name: Set up Docker
+        uses: Home-Office-Digital/core-cloud-workflow-docker-actions/actions/setup@1.5.2
+
+      - name: ECR Login
+        uses: Home-Office-Digital/core-cloud-workflow-helm-ecr-actions/actions/login@1.0.0
+        with:
+          aws_region: "eu-west-2"
+          role_to_assume: ${{ secrets.HOFPROD_ROLE_TO_ASSUME }}
+          account_id: ${{ secrets.HOFPROD_AWS_ECR_ACCOUNT_ID }}
+
+      - name: Build Docker Image
+        uses: Home-Office-Digital/core-cloud-workflow-docker-actions/actions/build@1.5.2
+        with:
+          working_directory: "."
+          dockerfile: "Dockerfile"
+          image_name: ${{ env.IMAGE_NAME }}
+          image_tag: ${{ env.IMAGE_TAG }}
+          tag_latest: false
+
+      - name: Scan Docker Image with Trivy
+        uses: Home-Office-Digital/core-cloud-workflow-docker-actions/actions/scan@1.5.2
+        with:
+          image: ${{ env.IMAGE_NAME }}:${{ env.IMAGE_TAG }}
+          app_id: ${{ secrets.EXEMPTIONS_APP_ID }}
+          app_private_key: ${{ secrets.EXEMPTIONS_APP_PRIVATE_KEY }}
+
+      - name: Push Docker Image to ECR
+        uses: Home-Office-Digital/core-cloud-workflow-docker-actions/actions/push@1.5.2
+        with:
+          working_directory: "."
+          dockerfile: "./Dockerfile"
+          image_name: ${{ env.IMAGE_NAME }}
+          image_tag: ${{ env.IMAGE_TAG }}
+          tag_latest: false
+          aws_region: eu-west-2
+          aws_ecr_account_id: ${{ secrets.HOFNOTPROD_AWS_ECR_ACCOUNT_ID }}
+          role_to_assume: ${{ secrets.HOFNOTPROD_ROLE_TO_ASSUME }}
+
+  build-scan-hofprod:
+    name: "build-scan-hofprod / Run docker build, trivy scan, and push to ecr registry"
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      IMAGE_NAME: "ukvi-euss/ukvi-euss-app"
+      IMAGE_TAG: "${{ github.sha }}"
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
+      - name: Set up Docker
+        uses: Home-Office-Digital/core-cloud-workflow-docker-actions/actions/setup@1.5.2
+
+      # The Dockerfile pins the base image to the notprod registry, so pull it with the notprod role.
+      - name: Configure AWS credentials for base image pull
+        uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4
+        with:
+          aws-region: eu-west-2
+          role-to-assume: ${{ secrets.HOFNOTPROD_ROLE_TO_ASSUME }}
+
+      - name: Login to notprod ECR for base image pull
+        uses: aws-actions/amazon-ecr-login@7290e214a610b32bc0eef81748948b6d466a8783 # v2
+        with:
+          registries: ${{ secrets.HOFNOTPROD_AWS_ECR_ACCOUNT_ID }}
+
+      - name: Build Docker Image
+        uses: Home-Office-Digital/core-cloud-workflow-docker-actions/actions/build@1.5.2
+        with:
+          working_directory: "."
+          dockerfile: "Dockerfile"
+          image_name: ${{ env.IMAGE_NAME }}
+          image_tag: ${{ env.IMAGE_TAG }}
+          tag_latest: false
+
+      - name: Scan Docker Image with Trivy
+        uses: Home-Office-Digital/core-cloud-workflow-docker-actions/actions/scan@1.5.2
+        with:
+          image: ${{ env.IMAGE_NAME }}:${{ env.IMAGE_TAG }}
+
+      - name: Push Docker Image to ECR
+        uses: Home-Office-Digital/core-cloud-workflow-docker-actions/actions/push@1.5.2
+        with:
+          working_directory: "."
+          dockerfile: "./Dockerfile"
+          image_name: ${{ env.IMAGE_NAME }}
+          image_tag: ${{ env.IMAGE_TAG }}
+          tag_latest: false
+          aws_region: eu-west-2
+          aws_ecr_account_id: ${{ secrets.HOFPROD_AWS_ECR_ACCOUNT_ID }}
+          role_to_assume: ${{ secrets.HOFPROD_ROLE_TO_ASSUME }}
+
+  promote-image-to-uat:
+    needs: build-scan-hofprod
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.CC_UAT_PROMOTION_ENABLED == 'true'
+    permissions:
+      contents: read
+      id-token: write
+    uses: UKHomeOffice/hof-github-actions/.github/workflows/promote-image-to-uat.yml@main
+    with:
+      service_name: ukvi-euss
+      ecr_repository: ukvi-euss/ukvi-euss-app
+      values_file: argocd/notprod/uat/ukvi-euss/values.yaml
+    secrets:
+      HOF_UKHO_GH_APP_ID: ${{ secrets.HOF_UKHO_GH_APP_ID }}
+      HOF_UKHO_GH_APP_PK: ${{ secrets.HOF_UKHO_GH_APP_PK }}
+      DEPENDABOT_APPROVER_APP_ID: ${{ secrets.DEPENDABOT_APPROVER_APP_ID }}
+      DEPENDABOT_APPROVER_PRIVATE_KEY: ${{ secrets.DEPENDABOT_APPROVER_PRIVATE_KEY }}
+      HOFNOTPROD_ROLE_TO_ASSUME: ${{ secrets.HOFNOTPROD_ROLE_TO_ASSUME }}
+      HOFNOTPROD_AWS_ECR_ACCOUNT_ID: ${{ secrets.HOFNOTPROD_AWS_ECR_ACCOUNT_ID }}

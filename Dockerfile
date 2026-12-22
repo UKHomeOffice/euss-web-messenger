@@ -1,4 +1,4 @@
-FROM quay.io/ukhomeofficedigital/hof-nodejs:24.22.2_3-alpine@sha256:ebf742568d6fa9505e5b8740dbb6bf7f4d38ea3a22fc2a940ee57cfa3a95a41e AS builder
+FROM 065810620308.dkr.ecr.eu-west-2.amazonaws.com/hof/hof-nodejs:24.24.0_1-alpine@sha256:56619f1d913ba238455d342ee83dedf34f6c7cc22c62240faac35b2e62ce2bab AS builder
 
 USER root
 
@@ -46,14 +46,13 @@ RUN yarn build
 
 # Create production image
 
-FROM nginx:stable-alpine3.24-slim@sha256:e2355aa95529a7999dad94ddcb45a8768abf6fb0b204c93b1a3ffce477d7b893 AS final
+FROM nginx:stable-alpine3.24-slim@sha256:2192246648c6f5e77d39051cc572201eca0eb006a4bad0347eeab4768415b682 AS final
     
 USER root
 
 WORKDIR /app
 
-# PatchCVE-2026-4738 (zlib) present in the pinned base image
-RUN apk upgrade --no-cache zlib
+RUN apk upgrade --no-cache
 
 # Remove default NGINX config
 RUN rm /etc/nginx/conf.d/default.conf
