@@ -1,9 +1,6 @@
-FROM quay.io/ukhomeofficedigital/hof-nodejs:24.22.2_3-alpine@sha256:ebf742568d6fa9505e5b8740dbb6bf7f4d38ea3a22fc2a940ee57cfa3a95a41e AS builder
+FROM quay.io/ukhomeofficedigital/hof-nodejs:24.24.0_5-alpine@sha256:cc4d0b2118b0f8db31ebfa3927adac910f467a752a19f3c1d4c454b70fb4f89d AS builder
 
 USER root
-
-# Base alpine image ships no runtime, so install node & yarn from the apk repos
-RUN apk add --no-cache nodejs yarn
 
 # Setup nodejs group & nodejs user
 RUN addgroup --system nodejs --gid 998 && \
@@ -46,14 +43,18 @@ RUN yarn build
 
 # Create production image
 
-FROM nginx:stable-alpine3.24-slim@sha256:e2355aa95529a7999dad94ddcb45a8768abf6fb0b204c93b1a3ffce477d7b893 AS final
+FROM nginx:1.30.9-alpine@sha256:f4d899d80aace5e118306956588eb256be0a1bcac97058d98e4788cd1c9082d5 AS final
     
 USER root
 
 WORKDIR /app
 
-# PatchCVE-2026-4738 (zlib) present in the pinned base image
-RUN apk upgrade --no-cache zlib
+# Require the Alpine 3.24 BusyBox security fixes and retain the zlib upgrade.
+RUN apk add --no-cache --upgrade \
+    'busybox>=1.37.0-r35' \
+    'busybox-binsh>=1.37.0-r35' \
+    'ssl_client>=1.37.0-r35' \
+    zlib
 
 # Remove default NGINX config
 RUN rm /etc/nginx/conf.d/default.conf
@@ -76,7 +77,7 @@ USER 999
 HEALTHCHECK --interval=5m --timeout=3s \
     CMD curl --fail http://localhost:8080 || exit 1
 
-EXPOSE 80
+EXPOSE 8080
 
 # Generate the env values at runtime and start nginx
 CMD ["sh", "-c", "./generate-env.sh && nginx -g 'daemon off;'"]
