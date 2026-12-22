@@ -16,7 +16,7 @@ Home Office service for EUSS web messenger. This service provides a chat bot sty
 
 The messenger uses the core [hof-genesys-chat-component](https://www.npmjs.com/package/hof-genesys-chat-component).
 
-The application is hosted within the ACP platform, deployed onto Kubernetes infrastructure.
+`main` is the development branch for Core Cloud. The live ACP release and its deployment configuration remain on `master` during the migration.
 
 ## Service Architecture
 
