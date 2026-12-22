@@ -46,14 +46,13 @@ RUN yarn build
 
 # Create production image
 
-FROM nginx:stable-alpine3.24-slim@sha256:e2355aa95529a7999dad94ddcb45a8768abf6fb0b204c93b1a3ffce477d7b893 AS final
+FROM nginx:stable-alpine3.24-slim@sha256:2192246648c6f5e77d39051cc572201eca0eb006a4bad0347eeab4768415b682 AS final
     
 USER root
 
 WORKDIR /app
 
-# PatchCVE-2026-4738 (zlib) present in the pinned base image
-RUN apk upgrade --no-cache zlib
+RUN apk upgrade --no-cache
 
 # Remove default NGINX config
 RUN rm /etc/nginx/conf.d/default.conf
