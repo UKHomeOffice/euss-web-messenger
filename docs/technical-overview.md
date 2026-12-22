@@ -84,7 +84,15 @@ Runtime errors are handled at a few layers:
 
 ## Build & Deployment
 
-`main` contains the application and its container build. Core Cloud workflows and Helm configuration are added in follow-up migration tickets and deployed through `hof-deploy`. ACP build and deployment are maintained on `master` only.
+Core Cloud CI follows the ETA workflows. For PRs targeting `main` and pushes to `main` or `CCL-*`, app CI runs Yarn lint, audit and unit tests, and chart CI lints, renders, unit-tests and packages `charts/ukvi-euss`. Jest still generates coverage; publishing coverage to Sonar is deferred and is not a Core Cloud release gate. The package-security workflow is unchanged. ACP build and deployment remain on `master` only.
+
+The shared Core Cloud `build-scan-push@1.5.3` publishes `pr-<number>-<head-sha>` to notprod ECR and the full commit SHA to prod ECR on pushes to `main`, without a `latest` tag. The shared workflow checks out GitHub's PR merge ref for PR builds and rebuilds at the push step after Trivy passes. Before merging the first release build, confirm the ECR repositories, OIDC roles and CI secrets are configured. After the first successful `main` run, record the run link, chart revision, image SHA and ECR digest.
+
+Leave `CC_UAT_PROMOTION_ENABLED` unset until the first replicated `main` SHA is verified and `argocd/notprod/uat/ukvi-euss/values.yaml` is merged in `hof-deploy`. Then configure the two GitHub App credentials in the workflow and set the repository variable to `true`. Promotion applies only to a successful `main` release and waits for replication before opening a UAT update.
+
+### Nonprod Playwright
+
+ETA has no nonprod Playwright workflow to copy. Before making Playwright a required check, prove the PR environment and the approved runner under EWB-59. The check must reject staging and production targets and verify the approved nonprod Genesys deployment before running the suite.
 
 ### Keeping `main` in sync
 

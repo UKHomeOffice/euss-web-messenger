@@ -1,0 +1,65 @@
+name: Lint and validate Helm chart
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+      - CCL-*
+  workflow_dispatch:
+    inputs:
+      chart_directory:
+        description: "Path to Helm chart directory"
+        required: false
+        default: "charts/ukvi-euss"
+        type: string
+      helm_version:
+        description: "Helm version (leave empty to use workflow default)"
+        required: false
+        default: ""
+        type: string
+  workflow_call:
+    inputs:
+      chart_directory:
+        required: false
+        type: string
+        default: "charts/ukvi-euss"
+      helm_version:
+        required: false
+        type: string
+        default: ""
+
+jobs:
+  validation:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      CHART_DIRECTORY: ${{ inputs.chart_directory || github.event.inputs.chart_directory || 'charts/ukvi-euss' }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: Home-Office-Digital/core-cloud-workflow-helm-ecr-actions/actions/setup@b73f46fb185e204963576df97bca1ed7c77039b4
+        with:
+          helm_version: ${{ inputs.helm_version || github.event.inputs.helm_version || '' }}
+          install_unittest: true
+      - name: Lint, render, and test chart
+        shell: bash
+        run: |
+          values_args=()
+          if [[ -f "$CHART_DIRECTORY/ci/test-values.yaml" ]]; then
+            values_args=(-f "$CHART_DIRECTORY/ci/test-values.yaml")
+          fi
+          helm lint "${values_args[@]}" -- "$CHART_DIRECTORY"
+          helm template "${values_args[@]}" -- release "$CHART_DIRECTORY" > /dev/null
+          helm unittest -- "$CHART_DIRECTORY"
+      - name: Package chart
+        shell: bash
+        run: helm package --dependency-update --destination "$RUNNER_TEMP/chart-package" -- "$CHART_DIRECTORY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chart-package
+          path: ${{ runner.temp }}/chart-package/*.tgz
+          retention-days: 3
+          if-no-files-found: error
