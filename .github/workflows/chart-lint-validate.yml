@@ -1,13 +1,14 @@
 name: Lint and validate Helm chart
 
 on:
-  pull_request:
-    branches:
-      - main
-  push:
-    branches:
-      - main
-      - CCL-*
+  # TODO: Re-enable automatic runs once the Helm charts are added
+  # pull_request:
+  #   branches:
+  #     - main
+  # push:
+  #   branches:
+  #     - main
+  #     - CCL-*
   workflow_dispatch:
     inputs:
       chart_directory:
