@@ -84,7 +84,11 @@ Runtime errors are handled at a few layers:
 
 ## Build & Deployment
 
+<<<<<<< Updated upstream
 The build pipeline is configured with drone, the [drone.yaml](../.drone.yaml) file contains all the build steps and configuration for testing, building and deploying the service. The build process is closely aligned with other HOF services. 
+=======
+`main` contains the application and its container build. A non-deploying GitHub Actions workflow runs application lint, unit tests and the build on pull requests targeting `main` and pushes to `main`; it does not publish images or deploy. Core Cloud release workflows and Helm configuration are added in follow-up migration tickets and deployed through `hof-deploy`. ACP build and deployment are maintained on `master` only.
+>>>>>>> Stashed changes
 
 The service is deployed onto Kubernetes, all manifest files can be found in the `kube/` folder in the root directory. `KD` is used to deploy the manifest files into the specified environment.
 
