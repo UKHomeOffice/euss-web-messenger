@@ -26,7 +26,7 @@
     "@hods/loading-spinner": "0.5.1",
     "@hods/sass-base": "0.5.1",
     "govuk-frontend": "5.11.0",
-    "hof-genesys-chat-component": "0.6.0",
+    "hof-genesys-chat-component": "0.7.4",
     "js-cookie": "3.0.5",
     "react": "19.1.0",
     "react-dom": "19.1.0",
