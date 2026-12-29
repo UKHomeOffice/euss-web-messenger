@@ -1,0 +1,153 @@
+# Default values for the ukvi-euss chart. Environment values live in UKHomeOffice/hof-deploy.
+
+global:
+  namespace: ""
+  environment: notprod
+
+app:
+  name: ""
+  # Ignored when autoscaling.enabled is true: the HPA owns the replica count.
+  replicas: 1
+
+commonLabels: {}
+
+image:
+  repository: ""
+  tag: ""
+  pullPolicy: IfNotPresent
+
+# Traffic contract (WM-P05). The proxy terminates TLS, routes runtimeConfig.logEndpoint to
+# the logging API and everything else to the SPA. The chart renders this routing from these ports.
+containerPorts:
+  app: 8080
+  nginx: 10443
+  loggingApi: 8081
+
+service:
+  type: ClusterIP
+  ports:
+    https: 10443
+
+# Browser runtime configuration written to env.json by generate-env.sh at startup.
+runtimeConfig:
+  # Must be true only in prod. Rendered as a JSON boolean, so only true/false are accepted.
+  enableAnalytics: false
+  logEndpoint: /log
+
+# AWS Secrets Manager secret whose keys (EUSS_DEPLOYMENT_ID, GENESYS_ENVIRONMENT,
+# GOOGLE_TAG_MANAGER_ID) become app environment variables. The values are served to
+# the browser, so this secret must never hold a genuine credential.
+runtimeConfigSecret:
+  enabled: false
+  name: ukvi-euss-runtime-config
+  remoteKey: ""
+
+externalSecrets:
+  refreshInterval: 1h
+  secretStoreRef:
+    name: aws-secretstore
+    kind: SecretStore
+
+# hof/hof-nginx. The chart sets PROXY_SERVICE_HOST, PROXY_SERVICE_PORT and ADD_NGINX_SERVER_CFG;
+# the image fails to start if legacy settings such as LOCATIONS_CSV or ENABLE_UUID_PARAM are set.
+nginx:
+  image: ""
+  # Extra proxy settings, for example EXTRA_NAXSI_RULES and VERBOSE_ERROR_PAGES.
+  env: []
+  # Extra server-block directives, placed before the chart's logEndpoint location.
+  serverConfig: ""
+
+loggingApi:
+  image: ""
+  logLevel: info
+
+healthChecks:
+  enabled: true
+  nginx:
+    initialDelaySeconds: 10
+    periodSeconds: 10
+  app:
+    # nginx/app.conf's `return 200` runs before its allow/deny, so kubelet probes get 200.
+    path: /health
+    initialDelaySeconds: 10
+    periodSeconds: 15
+  loggingApi:
+    path: /health
+    initialDelaySeconds: 10
+    periodSeconds: 15
+
+resources:
+  app:
+    requests:
+      cpu: 250m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  nginx:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 100m
+      memory: 128Mi
+  loggingApi:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 200m
+      memory: 256Mi
+
+ingress:
+  internalEnabled: false
+  internal:
+    className: alb
+    host: ""
+    annotations: {}
+
+networkPolicies:
+  enabled: true
+  # ALB subnets (target-type ip). Only the proxy port is exposed.
+  internalIngressCIDRs: []
+  egress:
+    # DNS only. Genesys is called by the user's browser, not by the pod.
+    enabled: true
+
+# Source intent from kube/hpa.yml. Enable only once the CC HPA contract (WM-P04) is confirmed.
+autoscaling:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 50
+  targetMemoryUtilizationPercentage: 70
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 0
+      policies:
+        - type: Percent
+          value: 100
+          periodSeconds: 15
+        - type: Pods
+          value: 4
+          periodSeconds: 15
+      selectPolicy: Max
+    scaleDown:
+      stabilizationWindowSeconds: 300
+      policies:
+        - type: Percent
+          value: 20
+          periodSeconds: 60
+      selectPolicy: Min
+
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+
+podAntiAffinity:
+  enabled: true
+
+securityContext:
+  runAsNonRoot: true
+
+tolerations: []

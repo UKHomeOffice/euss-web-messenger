@@ -1,0 +1,27 @@
+{{- if .Values.ingress.internalEnabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "ukvi-euss.name" . }}-internal
+  namespace: {{ include "ukvi-euss.namespace" . }}
+  labels:
+    {{- include "ukvi-euss.labels" . | nindent 4 }}
+  {{- with .Values.ingress.internal.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  ingressClassName: {{ required "ingress.internal.className is required" .Values.ingress.internal.className }}
+  rules:
+    - host: {{ required "ingress.internal.host is required" .Values.ingress.internal.host }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "ukvi-euss.name" . }}
+                port:
+                  name: https
+{{- end }}

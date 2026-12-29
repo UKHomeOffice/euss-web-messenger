@@ -46,13 +46,18 @@ RUN yarn build
 
 # Create production image
 
-FROM nginx:stable-alpine3.24-slim@sha256:2192246648c6f5e77d39051cc572201eca0eb006a4bad0347eeab4768415b682 AS final
+FROM nginx:1.30.9-alpine@sha256:f4d899d80aace5e118306956588eb256be0a1bcac97058d98e4788cd1c9082d5 AS final
     
 USER root
 
 WORKDIR /app
 
-RUN apk upgrade --no-cache
+# Require the Alpine 3.24 BusyBox security fixes and retain the zlib upgrade.
+RUN apk add --no-cache --upgrade \
+    'busybox>=1.37.0-r35' \
+    'busybox-binsh>=1.37.0-r35' \
+    'ssl_client>=1.37.0-r35' \
+    zlib
 
 # Remove default NGINX config
 RUN rm /etc/nginx/conf.d/default.conf
@@ -75,7 +80,7 @@ USER 999
 HEALTHCHECK --interval=5m --timeout=3s \
     CMD curl --fail http://localhost:8080 || exit 1
 
-EXPOSE 80
+EXPOSE 8080
 
 # Generate the env values at runtime and start nginx
 CMD ["sh", "-c", "./generate-env.sh && nginx -g 'daemon off;'"]

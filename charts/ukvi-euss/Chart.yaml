@@ -1,0 +1,11 @@
+apiVersion: v2
+name: ukvi-euss
+description: Core Cloud Helm chart for the EUSS web messenger (static SPA, nginx-proxy and hof-logging-api sidecars)
+type: application
+version: 0.1.0
+appVersion: "1.0.0"
+keywords:
+  - ukvi-euss
+  - web-messenger
+maintainers:
+  - name: Home Office Digital

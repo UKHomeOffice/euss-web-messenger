@@ -1,0 +1,62 @@
+suite: ukvi-euss deployment contract
+templates:
+  - deployment.yaml
+set:
+  global.namespace: ukvi-euss-test
+  app.name: ukvi-euss-test
+  image.repository: example/ukvi-euss-app
+  image.tag: abc123
+  nginx.image: example/proxy@sha256:0
+  loggingApi.image: example/logging@sha256:0
+tests:
+  - it: proxies to the app and routes /log to the logging API
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[1].env
+          content:
+            name: PROXY_SERVICE_PORT
+            value: "8080"
+      - matchRegex:
+          path: spec.template.spec.containers[1].env[?(@.name == "ADD_NGINX_SERVER_CFG")].value
+          pattern: "(?s)location /log \\{\\s+proxy_pass http://127\\.0\\.0\\.1:8081/log;"
+
+  - it: rejects nginx.env overriding chart-owned proxy routing
+    set:
+      nginx.env:
+        - name: PROXY_SERVICE_PORT
+          value: "80"
+    asserts:
+      - failedTemplate:
+          errorMessage: "nginx.env must not set PROXY_SERVICE_PORT: the chart renders it (use nginx.serverConfig for extra directives)"
+
+  - it: leaves replicas to the HPA when autoscaling is enabled
+    set:
+      autoscaling.enabled: true
+    asserts:
+      - notExists:
+          path: spec.replicas
+
+  - it: sets replicas when autoscaling is disabled
+    set:
+      app.replicas: 2
+    asserts:
+      - equal:
+          path: spec.replicas
+          value: 2
+
+  - it: rejects a non-boolean ENABLE_ANALYTICS
+    set:
+      runtimeConfig.enableAnalytics: "yes"
+    asserts:
+      - failedTemplate:
+          errorMessage: "runtimeConfig.enableAnalytics must be true or false: env.json embeds it as a JSON boolean"
+
+  - it: loads the runtime config secret into the app container only when enabled
+    set:
+      runtimeConfigSecret.enabled: true
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].envFrom[0].secretRef.name
+          value: ukvi-euss-runtime-config
+      - notExists:
+          path: spec.template.spec.containers[1].envFrom
