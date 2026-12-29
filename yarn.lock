@@ -3618,16 +3618,16 @@ hermes-parser@^0.25.1:
   dependencies:
     hermes-estree "0.25.1"
 
-hof-genesys-chat-component@0.6.0:
-  version "0.6.0"
-  resolved "https://registry.yarnpkg.com/hof-genesys-chat-component/-/hof-genesys-chat-component-0.6.0.tgz#4af8b356ccb8c92316c498e68054b1f15f3659e5"
-  integrity sha512-ZmF9lg0Oqu0kTjlyxxzkBovMra7XvASZfgJieNPAJkDmDb9CSXia2t79ZTVWDqPq4u4pcKg6NlfGi2616c1zHw==
+hof-genesys-chat-component@0.7.4:
+  version "0.7.4"
+  resolved "https://registry.yarnpkg.com/hof-genesys-chat-component/-/hof-genesys-chat-component-0.7.4.tgz#2dc3b229205f7772932384691ff13b91db225f32"
+  integrity sha512-9nGk5iJlk+pxIOMFf7bYkUj12WU2jrkxxwAnmoG1PzCyd8WUSXJpmRZrEX3VRftlr+DZ7VOgyEiJ1KI6YFLRAQ==
   dependencies:
     react-markdown "^10.1.0"
     remark-breaks "^4.0.0"
     remark-gfm "^4.0.1"
     unist-util-visit "^5.1.0"
-    uuid "13.0.0"
+    uuid "^14.0.3"
 
 html-encoding-sniffer@^4.0.0:
   version "4.0.0"
@@ -6802,10 +6802,10 @@ uri-js@^4.2.2:
   dependencies:
     punycode "^2.1.0"
 
-uuid@13.0.0:
-  version "13.0.0"
-  resolved "https://registry.yarnpkg.com/uuid/-/uuid-13.0.0.tgz#263dc341b19b4d755eb8fe36b78d95a6b65707e8"
-  integrity sha512-XQegIaBTVUjSHliKqcnFqYypAd4S+WCYt5NIeRs6w/UAry7z8Y9j5ZwRRL4kzq9U3sD6v+85er9FvkEaBpji2w==
+uuid@^14.0.3:
+  version "14.0.3"
+  resolved "https://registry.yarnpkg.com/uuid/-/uuid-14.0.3.tgz#48c9b0dcf5a42d983c23162399eeb9af8b2cc617"
+  integrity sha512-Sc5u1VVln93y1Xnz4R+CunOZc7R9LUcTmhj7Rc7Eg3HVcf7rVn2FOoa812fe0W8p3jD7xeoGSYbfqCGGH2B6xw==
 
 v8-to-istanbul@^9.0.1:
   version "9.3.0"
