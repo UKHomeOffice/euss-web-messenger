@@ -125,8 +125,8 @@ jobs:
       values_file: argocd/notprod/uat/ukvi-euss/values.yaml
     secrets:
       HOF_UKHO_GH_APP_ID: ${{ secrets.HOF_UKHO_GH_APP_ID }}
-      HOF_UKHO_GH_APP_PK: ${{ secrets.HOF_UKHO_GH_APP_PK }}
+      HOF_UKHO_GH_APP_PK: ${{ secrets.HOF_UKHO_GH_APP_PEM_FILE }}
       DEPENDABOT_APPROVER_APP_ID: ${{ secrets.DEPENDABOT_APPROVER_APP_ID }}
-      DEPENDABOT_APPROVER_PRIVATE_KEY: ${{ secrets.DEPENDABOT_APPROVER_PRIVATE_KEY }}
+      DEPENDABOT_APPROVER_PRIVATE_KEY: ${{ secrets.DEPENDABOT_PRIVATE_KEY }}
       HOFNOTPROD_ROLE_TO_ASSUME: ${{ secrets.HOFNOTPROD_ROLE_TO_ASSUME }}
       HOFNOTPROD_AWS_ECR_ACCOUNT_ID: ${{ secrets.HOFNOTPROD_AWS_ECR_ACCOUNT_ID }}
