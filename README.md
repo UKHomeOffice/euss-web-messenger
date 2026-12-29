@@ -121,6 +121,8 @@ This lets you exercise `generate-env.sh` which writes `env.json` from env vars a
 docker build -t euss-web-messenger:local .
 ```
 
+The builder image is pulled from the Core Cloud prod ECR, so log in to that registry with approved AWS access before building.
+
 2. Create a `.env` file with keys required by `generate-env.sh` (or pass env vars directly to `docker run`). Example `.env`:
 
 ```ini
@@ -136,7 +138,7 @@ LOG_ENDPOINT=REPLACE_ME
 3. Run the container with the env file and port mapping:
 
 ```bash
-docker run --rm --env-file .env -p 8000:80 euss-web-messenger:local
+docker run --rm --env-file .env -p 8000:8080 euss-web-messenger:local
 ```
 
 ### Tests and linting
@@ -180,7 +182,7 @@ yarn lint:fix
 ### Common issues
 
 - Forgot `env.json` — app won't start. Ensure `env.json` is served at `/env.json` before the app's JS runs.
-- Port collisions — dev server runs on 3000 by default. Production nginx listens on 80 inside the container and is mapped to the host port you choose.
+- Port collisions — dev server runs on 3000 by default. Production nginx listens on 8080 inside the container as UID 999 and is mapped to the host port you choose.
 
 ## Contributing
 

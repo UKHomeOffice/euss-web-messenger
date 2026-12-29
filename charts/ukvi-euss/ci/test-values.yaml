@@ -1,0 +1,15 @@
+global:
+  namespace: ukvi-euss-ci
+
+app:
+  name: ukvi-euss-ci
+
+image:
+  repository: example.invalid/ukvi-euss/ukvi-euss-app
+  tag: ci
+
+nginx:
+  image: example.invalid/hof-nginx:ci
+
+loggingApi:
+  image: example.invalid/hof-logging-api:ci

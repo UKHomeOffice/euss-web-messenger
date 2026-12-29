@@ -1,0 +1,143 @@
+{{- $enableAnalytics := toString .Values.runtimeConfig.enableAnalytics }}
+{{- if not (has $enableAnalytics (list "true" "false")) }}
+{{- fail "runtimeConfig.enableAnalytics must be true or false: env.json embeds it as a JSON boolean" }}
+{{- end }}
+{{- range .Values.nginx.env }}
+{{- if has .name (list "PROXY_SERVICE_HOST" "PROXY_SERVICE_PORT" "ADD_NGINX_SERVER_CFG") }}
+{{- fail (printf "nginx.env must not set %s: the chart renders it (use nginx.serverConfig for extra directives)" .name) }}
+{{- end }}
+{{- end }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "ukvi-euss.name" . }}
+  namespace: {{ include "ukvi-euss.namespace" . }}
+  labels:
+    {{- include "ukvi-euss.labels" . | nindent 4 }}
+spec:
+  {{- if not .Values.autoscaling.enabled }}
+  replicas: {{ .Values.app.replicas }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "ukvi-euss.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "ukvi-euss.labels" . | nindent 8 }}
+        name: {{ include "ukvi-euss.name" . }}
+    spec:
+      {{- if .Values.podAntiAffinity.enabled }}
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    {{- include "ukvi-euss.selectorLabels" . | nindent 20 }}
+                topologyKey: topology.kubernetes.io/zone
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        {{- toYaml .Values.securityContext | nindent 8 }}
+      containers:
+        - name: app
+          image: "{{ required "image.repository is required" .Values.image.repository }}:{{ required "image.tag is required" .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          ports:
+            - name: app
+              containerPort: {{ .Values.containerPorts.app }}
+          env:
+            - name: TZ
+              value: Europe/London
+            - name: ENABLE_ANALYTICS
+              value: {{ $enableAnalytics | quote }}
+            - name: LOG_ENDPOINT
+              value: {{ required "runtimeConfig.logEndpoint is required" .Values.runtimeConfig.logEndpoint | quote }}
+          {{- if .Values.runtimeConfigSecret.enabled }}
+          envFrom:
+            - secretRef:
+                name: {{ .Values.runtimeConfigSecret.name }}
+          {{- end }}
+          {{- if .Values.healthChecks.enabled }}
+          livenessProbe:
+            httpGet:
+              path: {{ .Values.healthChecks.app.path }}
+              port: app
+            initialDelaySeconds: {{ .Values.healthChecks.app.initialDelaySeconds }}
+            periodSeconds: {{ .Values.healthChecks.app.periodSeconds }}
+          readinessProbe:
+            httpGet:
+              path: {{ .Values.healthChecks.app.path }}
+              port: app
+            initialDelaySeconds: {{ .Values.healthChecks.app.initialDelaySeconds }}
+            periodSeconds: {{ .Values.healthChecks.app.periodSeconds }}
+          {{- end }}
+          resources:
+            {{- toYaml .Values.resources.app | nindent 12 }}
+
+        - name: nginx-proxy
+          image: {{ required "nginx.image is required" .Values.nginx.image }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          env:
+            - name: PROXY_SERVICE_HOST
+              value: "127.0.0.1"
+            - name: PROXY_SERVICE_PORT
+              value: {{ .Values.containerPorts.app | quote }}
+            - name: ADD_NGINX_SERVER_CFG
+              value: {{ include "ukvi-euss.proxyServerConfig" . | quote }}
+            {{- with .Values.nginx.env }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          ports:
+            - name: https
+              containerPort: {{ .Values.containerPorts.nginx }}
+          {{- if .Values.healthChecks.enabled }}
+          livenessProbe:
+            tcpSocket:
+              port: https
+            initialDelaySeconds: {{ .Values.healthChecks.nginx.initialDelaySeconds }}
+            periodSeconds: {{ .Values.healthChecks.nginx.periodSeconds }}
+          readinessProbe:
+            tcpSocket:
+              port: https
+            initialDelaySeconds: {{ .Values.healthChecks.nginx.initialDelaySeconds }}
+            periodSeconds: {{ .Values.healthChecks.nginx.periodSeconds }}
+          {{- end }}
+          resources:
+            {{- toYaml .Values.resources.nginx | nindent 12 }}
+
+        - name: hof-logging-api
+          image: {{ required "loggingApi.image is required" .Values.loggingApi.image }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          env:
+            - name: LOG_LEVEL
+              value: {{ .Values.loggingApi.logLevel | quote }}
+          ports:
+            - name: logging-api
+              containerPort: {{ .Values.containerPorts.loggingApi }}
+          {{- if .Values.healthChecks.enabled }}
+          livenessProbe:
+            httpGet:
+              path: {{ .Values.healthChecks.loggingApi.path }}
+              port: logging-api
+            initialDelaySeconds: {{ .Values.healthChecks.loggingApi.initialDelaySeconds }}
+            periodSeconds: {{ .Values.healthChecks.loggingApi.periodSeconds }}
+          readinessProbe:
+            httpGet:
+              path: {{ .Values.healthChecks.loggingApi.path }}
+              port: logging-api
+            initialDelaySeconds: {{ .Values.healthChecks.loggingApi.initialDelaySeconds }}
+            periodSeconds: {{ .Values.healthChecks.loggingApi.periodSeconds }}
+          {{- end }}
+          resources:
+            {{- toYaml .Values.resources.loggingApi | nindent 12 }}

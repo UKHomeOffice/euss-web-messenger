@@ -84,6 +84,8 @@ Runtime errors are handled at a few layers:
 
 ## Build & Deployment
 
+Core Cloud deploys the [`ukvi-euss` chart](../charts/ukvi-euss/README.md), copied from ETA. The pod runs the SPA nginx on `8080`, the `hof/hof-nginx` TLS/NAXSI proxy on `10443` and `hof/hof-logging-api` on `8081`; only `10443` is exposed and the proxy routes same-origin `/log` to the logger. Environment values, including image pins, proxy settings and ingress, live in `hof-deploy`. Do not carry over ACP's `ENABLE_UUID_PARAM`, `PORT_IN_HOST_HEADER`, `ERROR_REDIRECT_CODES` or `/public` location.
+
 Core Cloud CI follows the ETA workflows. For PRs targeting `main` and pushes to `main` or `CCL-*`, app CI runs Yarn lint, audit and unit tests, and chart CI lints, renders, unit-tests and packages `charts/ukvi-euss`. Jest still generates coverage; publishing coverage to Sonar is deferred and is not a Core Cloud release gate. The package-security workflow is unchanged. ACP build and deployment remain on `master` only.
 
 The shared Core Cloud `build-scan-push@1.5.3` publishes `pr-<number>-<head-sha>` to notprod ECR and the full commit SHA to prod ECR on pushes to `main`, without a `latest` tag. The shared workflow checks out GitHub's PR merge ref for PR builds and rebuilds at the push step after Trivy passes. Before merging the first release build, confirm the ECR repositories, OIDC roles and CI secrets are configured. After the first successful `main` run, record the run link, chart revision, image SHA and ECR digest.

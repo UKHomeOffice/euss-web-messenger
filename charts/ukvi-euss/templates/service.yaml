@@ -1,0 +1,16 @@
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "ukvi-euss.name" . }}
+  namespace: {{ include "ukvi-euss.namespace" . }}
+  labels:
+    {{- include "ukvi-euss.labels" . | nindent 4 }}
+spec:
+  type: {{ .Values.service.type }}
+  selector:
+    {{- include "ukvi-euss.selectorLabels" . | nindent 4 }}
+  ports:
+    - name: https
+      port: {{ .Values.service.ports.https }}
+      targetPort: https
