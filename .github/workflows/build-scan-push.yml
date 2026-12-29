@@ -114,7 +114,7 @@ jobs:
 
   promote-image-to-uat:
     needs: build-scan-hofprod
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.CC_UAT_PROMOTION_ENABLED == 'true'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     permissions:
       contents: read
       id-token: write
