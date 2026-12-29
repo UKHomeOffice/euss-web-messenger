@@ -33,7 +33,7 @@ As on ACP, this location sits outside the proxy's default location, so NAXSI doe
 
 {{ end -}}
 location {{ required "runtimeConfig.logEndpoint is required" .Values.runtimeConfig.logEndpoint }} {
-    proxy_pass http://127.0.0.1:{{ .Values.containerPorts.loggingApi }};
+    proxy_pass http://127.0.0.1:{{ .Values.containerPorts.loggingApi }}/log;
     proxy_http_version 1.1;
     proxy_set_header Host $host;
     proxy_set_header X-Real-IP $remote_addr;
